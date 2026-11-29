@@ -39,7 +39,7 @@ def _event_for(entry: PlanEntry) -> CalendarEvent:
         for part in (
             entry.slot_name,
             entry.link,
-            entry.cook_id and f"Cook: {entry.cook_id}",
+            entry.cook_id and f"Cook: {entry.cook_name or entry.cook_id}",
         )
         if part
     ]

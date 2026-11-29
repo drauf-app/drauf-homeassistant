@@ -34,6 +34,9 @@ class PlanEntry:
     link: str | None
     image_url: str | None
     cook_id: str | None
+    # Embedded by the server since v0.1.26 (drauf#105); None on older servers.
+    cook_name: str | None = None
+    cook_avatar_url: str | None = None
 
     @property
     def title(self) -> str:
@@ -72,8 +75,14 @@ def parse_slots(raw_slots: list[dict]) -> dict[str, MealSlot]:
     }
 
 
-def parse_entries(raw_entries: list[dict], slots: dict[str, MealSlot]) -> list[PlanEntry]:
-    """Map raw /api/plan/entries rows, resolving slots; sorted by date and slot order."""
+def parse_entries(
+    raw_entries: list[dict], slots: dict[str, MealSlot], base_url: str | None = None
+) -> list[PlanEntry]:
+    """Map raw /api/plan/entries rows, resolving slots; sorted by date and slot order.
+
+    The avatar comes from the server as a path on the public /avatars route;
+    base_url makes it absolute so consumers can use it directly.
+    """
     entries: list[PlanEntry] = []
     for raw in raw_entries:
         slot_id = raw.get("slotId")
@@ -82,6 +91,10 @@ def parse_entries(raw_entries: list[dict], slots: dict[str, MealSlot]) -> list[P
             entry_date = date.fromisoformat(raw["date"])
         except (KeyError, ValueError):
             continue
+        cook = raw.get("cook") or {}
+        avatar: str | None = cook.get("avatarUrl")
+        if avatar is not None and base_url is not None and avatar.startswith("/"):
+            avatar = f"{base_url}{avatar}"
         entries.append(
             PlanEntry(
                 id=raw["id"],
@@ -93,6 +106,8 @@ def parse_entries(raw_entries: list[dict], slots: dict[str, MealSlot]) -> list[P
                 link=raw.get("link"),
                 image_url=raw.get("imageUrl"),
                 cook_id=raw.get("cookId"),
+                cook_name=cook.get("displayName"),
+                cook_avatar_url=avatar,
             )
         )
     entries.sort(key=lambda entry: (entry.date, entry.slot_order, entry.id))
@@ -132,4 +147,7 @@ class DraufCoordinator(DataUpdateCoordinator[DraufData]):
             raise UpdateFailed(f"Error talking to drauf: {err}") from err
 
         slots = parse_slots(raw_slots)
-        return DraufData(entries=parse_entries(raw_entries, slots), slots=slots)
+        return DraufData(
+            entries=parse_entries(raw_entries, slots, self.client.base_url),
+            slots=slots,
+        )

@@ -60,12 +60,12 @@ days:
         slot: Abendessen
         slot_id: "…"
         slot_order: 10
-        cook: { id: "…", display_name: null }
+        cook: { id: "…", display_name: Paul, avatar_url: "https://drauf.example.com/avatars/…" }
         link: null
         image_url: null
 ```
 
-Days without entries are included with an empty `entries` list. `cook.display_name` stays `null` until the server exposes names to `plan:read` tokens ([drauf#105](https://github.com/drauf-app/drauf/issues/105)). The range may span at most 92 days (server limit).
+Days without entries are included with an empty `entries` list. Cook names and avatars need a server from v0.1.26 ([drauf#105](https://github.com/drauf-app/drauf/issues/105)); on older servers `display_name` and `avatar_url` are `null`. The range may span at most 92 days (server limit).
 
 ## Example: announce today's dinner
 
