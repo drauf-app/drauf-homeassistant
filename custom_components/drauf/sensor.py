@@ -94,6 +94,7 @@ class DraufDaySensor(CoordinatorEntity[DraufCoordinator], SensorEntity):
                     "link": entry.link,
                     "image_url": entry.image_url,
                     "cook_id": entry.cook_id,
+                    "cook": entry.cook_name,
                 }
                 for entry in self._entries()
             ],

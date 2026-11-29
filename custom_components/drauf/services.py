@@ -2,8 +2,8 @@
 
 Built for wall displays and other consumers that need more than the
 calendar's summaries: every entry with slot name and order, link, image,
-and cook. Cook display names need server support (drauf-app/drauf#105);
-until then `cook.display_name` is null.
+and cook. Cook names and avatars are embedded by servers since v0.1.26
+(drauf-app/drauf#105); on older servers `cook.display_name` is null.
 """
 
 from __future__ import annotations
@@ -62,7 +62,13 @@ def _entry_payload(entry: PlanEntry) -> dict[str, Any]:
         "slot": entry.slot_name,
         "slot_id": entry.slot_id,
         "slot_order": entry.slot_order if entry.slot_id else None,
-        "cook": {"id": entry.cook_id, "display_name": None} if entry.cook_id else None,
+        "cook": {
+            "id": entry.cook_id,
+            "display_name": entry.cook_name,
+            "avatar_url": entry.cook_avatar_url,
+        }
+        if entry.cook_id
+        else None,
         "link": entry.link,
         "image_url": entry.image_url,
     }
@@ -127,7 +133,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raw_entries = await coordinator.client.async_get_entries(start, end)
         except DraufError as err:
             raise HomeAssistantError(f"Error talking to drauf: {err}") from err
-        entries = parse_entries(raw_entries, coordinator.data.slots)
+        entries = parse_entries(
+            raw_entries, coordinator.data.slots, coordinator.client.base_url
+        )
         days = []
         day = start
         while day <= end:
